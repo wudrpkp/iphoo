@@ -1,1 +1,377 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Platonus Tester Mobile</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --ok: #10b981;
+    --ok-bg: rgba(16, 185, 129, 0.16);
+    --err: #ef4444;
+    --err-bg: rgba(239, 68, 68, 0.16);
+    --border: #334155;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
+  }
+  .container { max-width: 680px; width: 100%; margin: 0 auto; padding: 16px 0 40px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .file-box {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .file-box:active { border-color: var(--primary); background: rgba(59,130,246,0.08); }
+  input[type="file"] { display: none; }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    background: var(--primary);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  .btn:active { background: var(--primary-hover); }
+  .btn-secondary { background: #334155; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 12px 0; }
+  label.toggle { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
+  input[type="checkbox"], input[type="number"] { accent-color: var(--primary); }
+  input[type="number"] {
+    width: 80px; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 15px; text-align: center;
+  }
+  .progress-wrap { background: var(--card); height: 8px; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.25s; }
+  .meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .q-text { font-size: 17px; line-height: 1.45; font-weight: 600; margin-bottom: 16px; white-space: pre-wrap; }
+  .variant {
+    width: 100%;
+    text-align: left;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 15px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    font-size: 15px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .variant.correct { border-color: var(--ok); background: var(--ok-bg); }
+  .variant.wrong { border-color: var(--err); background: var(--err-bg); }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; text-align: center; }
+  .stat-box { background: var(--bg); padding: 12px 8px; border-radius: 12px; border: 1px solid var(--border); }
+  .stat-val { font-size: 20px; font-weight: 700; }
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .hidden { display: none !important; }
+  .search-input {
+    width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 15px; margin-bottom: 12px;
+  }
+  .base-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
+  .base-item:last-child { border-bottom: none; }
+  .base-q { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .base-a { color: var(--ok); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Экран загрузки и настроек -->
+  <div id="screen-home">
+    <h1>Platonus Tester</h1>
+    <div class="sub">Загрузите .docx или .txt файл с тегами &lt;question&gt; и &lt;variant&gt;</div>
 
+    <div class="card">
+      <label class="file-box" for="file-input">
+        <div style="font-size: 28px; margin-bottom: 6px;">📄</div>
+        <div id="file-label" style="font-weight: 600;">Выбрать файл (.docx / .txt)</div>
+        <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Первый &lt;variant&gt; считается правильным</div>
+      </label>
+      <input type="file" id="file-input" accept=".docx,.txt">
+    </div>
+
+    <div id="setup-card" class="card hidden">
+      <div style="font-weight: 600; margin-bottom: 8px;" id="loaded-info">Загружено вопросов: 0</div>
+      <div class="row">
+        <span>Количество вопросов:</span>
+        <input type="number" id="q-limit" min="1" value="30">
+      </div>
+      <div class="row">
+        <label class="toggle"><input type="checkbox" id="shuffle-q" checked> Перемешать вопросы</label>
+      </div>
+      <div class="row">
+        <label class="toggle"><input type="checkbox" id="shuffle-v" checked> Перемешать ответы</label>
+      </div>
+      <button class="btn" onclick="startTest(false)">Начать тест</button>
+      <button class="btn btn-outline" onclick="openBase()">Шпаргалка / Поиск по базе</button>
+    </div>
+  </div>
+
+  <!-- Экран тестирования -->
+  <div id="screen-quiz" class="hidden">
+    <div class="meta">
+      <span id="q-counter">Вопрос 1 из 30</span>
+      <span id="q-score">Верно: 0</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+
+    <div class="card">
+      <div class="q-text" id="q-text"></div>
+      <div id="variants-box"></div>
+    </div>
+
+    <button class="btn hidden" id="next-btn" onclick="nextQuestion()">Дальше →</button>
+    <button class="btn btn-outline" style="margin-top: 18px;" onclick="goHome()">Выйти в меню</button>
+  </div>
+
+  <!-- Экран результатов -->
+  <div id="screen-result" class="hidden">
+    <div class="card" style="text-align: center;">
+      <h1 id="res-title">Тест завершён</h1>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val" id="res-percent">0%</div><div class="stat-lbl">Результат</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--ok)" id="res-ok">0</div><div class="stat-lbl">Верно</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--err)" id="res-err">0</div><div class="stat-lbl">Ошибки</div></div>
+      </div>
+      <button class="btn hidden" id="retry-wrong-btn" onclick="startTest(true)">Работа над ошибками</button>
+      <button class="btn btn-secondary" onclick="startTest(false)">Пройти заново</button>
+      <button class="btn btn-outline" onclick="goHome()">В главное меню</button>
+    </div>
+  </div>
+
+  <!-- Экран шпаргалки -->
+  <div id="screen-base" class="hidden">
+    <div class="row" style="margin-top:0;">
+      <h1 style="margin:0;">База ответов</h1>
+      <button class="btn btn-outline" style="width:auto; padding:8px 14px; margin:0;" onclick="goHome()">Назад</button>
+    </div>
+    <input type="text" class="search-input" id="search-input" placeholder="Поиск по вопросу или ответу..." oninput="renderBase()">
+    <div class="card" id="base-list"></div>
+  </div>
+</div>
+
+<script>
+let allQuestions = [];
+let sessionQuestions = [];
+let wrongQuestions = [];
+let currentIdx = 0;
+let score = 0;
+let answered = false;
+
+// Восстановление сохранённой базы при открытии
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('platonus_bank');
+  const savedName = localStorage.getItem('platonus_name');
+  if (saved) {
+    try {
+      allQuestions = JSON.parse(saved);
+      if (allQuestions.length) updateLoadedUI(savedName || 'Сохранённый тест');
+    } catch (e) {}
+  }
+});
+
+document.getElementById('file-input').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  let text = '';
+  if (file.name.toLowerCase().endsWith('.docx')) {
+    const arrayBuffer = await file.arrayBuffer();
+    const res = await mammoth.extractRawText({ arrayBuffer });
+    text = res.value;
+  } else {
+    text = await file.text();
+  }
+  const parsed = parsePlatonus(text);
+  if (!parsed.length) {
+    alert('Не найдены теги <question> и <variant> в файле.');
+    return;
+  }
+  allQuestions = parsed;
+  localStorage.setItem('platonus_bank', JSON.stringify(allQuestions));
+  localStorage.setItem('platonus_name', file.name);
+  updateLoadedUI(file.name);
+});
+
+function parsePlatonus(raw) {
+  const blocks = raw.split(/<question>/i).slice(1);
+  const result = [];
+  for (const block of blocks) {
+    const parts = block.split(/<variant>/i);
+    const qText = parts[0].trim();
+    const variants = parts.slice(1).map((v, idx) => ({
+      text: v.trim(),
+      isCorrect: idx === 0
+    })).filter(v => v.text.length > 0);
+    if (qText && variants.length >= 2) {
+      result.push({ question: qText, variants });
+    }
+  }
+  return result;
+}
+
+function updateLoadedUI(name) {
+  document.getElementById('file-label').textContent = name;
+  document.getElementById('loaded-info').textContent = `Загружено вопросов: ${allQuestions.length}`;
+  const limitInput = document.getElementById('q-limit');
+  limitInput.max = allQuestions.length;
+  if (parseInt(limitInput.value) > allQuestions.length) limitInput.value = allQuestions.length;
+  document.getElementById('setup-card').classList.remove('hidden');
+}
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function showScreen(id) {
+  ['screen-home', 'screen-quiz', 'screen-result', 'screen-base'].forEach(s => {
+    document.getElementById(s).classList.toggle('hidden', s !== id);
+  });
+}
+
+function startTest(onlyWrong) {
+  const source = onlyWrong ? wrongQuestions : allQuestions;
+  const doShuffleQ = document.getElementById('shuffle-q').checked;
+  const limit = Math.min(parseInt(document.getElementById('q-limit').value) || source.length, source.length);
+  let pool = doShuffleQ ? shuffle(source) : [...source];
+  if (!onlyWrong) pool = pool.slice(0, limit);
+
+  sessionQuestions = pool;
+  wrongQuestions = [];
+  currentIdx = 0;
+  score = 0;
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = sessionQuestions[currentIdx];
+  document.getElementById('q-counter').textContent = `Вопрос ${currentIdx + 1} из ${sessionQuestions.length}`;
+  document.getElementById('q-score').textContent = `Верно: ${score}`;
+  document.getElementById('progress-bar').style.width = `${(currentIdx / sessionQuestions.length) * 100}%`;
+  document.getElementById('q-text').textContent = q.question;
+  document.getElementById('next-btn').classList.add('hidden');
+
+  const doShuffleV = document.getElementById('shuffle-v').checked;
+  const variants = doShuffleV ? shuffle(q.variants) : [...q.variants];
+  const box = document.getElementById('variants-box');
+  box.innerHTML = '';
+
+  variants.forEach(v => {
+    const btn = document.createElement('button');
+    btn.className = 'variant';
+    btn.textContent = v.text;
+    btn.onclick = () => selectVariant(btn, v, q);
+    box.appendChild(btn);
+  });
+}
+
+function selectVariant(btn, variant, questionObj) {
+  if (answered) return;
+  answered = true;
+  const allBtns = document.querySelectorAll('.variant');
+  if (variant.isCorrect) {
+    btn.classList.add('correct');
+    score++;
+    document.getElementById('q-score').textContent = `Верно: ${score}`;
+  } else {
+    btn.classList.add('wrong');
+    wrongQuestions.push(questionObj);
+    allBtns.forEach(b => {
+      const correctText = questionObj.variants.find(x => x.isCorrect).text;
+      if (b.textContent === correctText) b.classList.add('correct');
+    });
+  }
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx < sessionQuestions.length) {
+    renderQuestion();
+  } else {
+    finishTest();
+  }
+}
+
+function finishTest() {
+  const total = sessionQuestions.length;
+  const percent = Math.round((score / total) * 100);
+  document.getElementById('res-percent').textContent = `${percent}%`;
+  document.getElementById('res-ok').textContent = score;
+  document.getElementById('res-err').textContent = total - score;
+  document.getElementById('retry-wrong-btn').classList.toggle('hidden', wrongQuestions.length === 0);
+  showScreen('screen-result');
+}
+
+function openBase() {
+  document.getElementById('search-input').value = '';
+  renderBase();
+  showScreen('screen-base');
+}
+
+function renderBase() {
+  const query = document.getElementById('search-input').value.toLowerCase().trim();
+  const list = document.getElementById('base-list');
+  const filtered = allQuestions.filter(q =>
+    q.question.toLowerCase().includes(query) ||
+    q.variants[0].text.toLowerCase().includes(query)
+  );
+  list.innerHTML = filtered.map((q, i) => `
+    <div class="base-item">
+      <div class="base-q">${i + 1}. ${escapeHtml(q.question)}</div>
+      <div class="base-a">✓ ${escapeHtml(q.variants[0].text)}</div>
+    </div>
+  `).join('') || '<div style="color:var(--muted)">Ничего не найдено</div>';
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function goHome() {
+  showScreen('screen-home');
+}
+</script>
+</body>
+</html>
